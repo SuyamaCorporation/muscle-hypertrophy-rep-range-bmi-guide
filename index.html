@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>筋肥大 レップ数 BMI ガイド</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+  body { font-family: 'Noto Sans JP', sans-serif; }
+  .goal-card { cursor: pointer; transition: all 0.2s; }
+  .goal-card.selected { ring: 2px; }
+  .bar-fill { transition: width 0.8s ease; }
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+<header class="bg-slate-800 text-white py-5 px-4 shadow-lg">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="text-2xl font-bold">💪 筋肥大・レップ数 BMI ガイド</h1>
+    <p class="text-slate-300 text-sm mt-1">BMI計算 + トレーニング目標別レップ数・負荷ガイド</p>
+  </div>
+</header>
+
+<main class="max-w-2xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- BMI計算 -->
+  <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-slate-700 text-white px-5 py-3">
+      <h2 class="text-lg font-bold">📊 BMI計算機</h2>
+    </div>
+    <div class="p-5">
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-1" for="height">身長（cm）</label>
+          <input type="number" id="height" placeholder="例: 170" min="100" max="250" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-slate-400" oninput="calcBMI()">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-1" for="weight">体重（kg）</label>
+          <input type="number" id="weight" placeholder="例: 70" min="20" max="300" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-slate-400" oninput="calcBMI()">
+        </div>
+      </div>
+
+      <div id="bmi-result" class="hidden">
+        <div class="flex items-center gap-4 mb-4">
+          <div class="text-center">
+            <div class="text-5xl font-bold" id="bmi-value">—</div>
+            <div class="text-sm text-gray-500 mt-1">BMI</div>
+          </div>
+          <div class="flex-1">
+            <div class="text-xl font-bold" id="bmi-category">—</div>
+            <div class="text-sm text-gray-500" id="bmi-range">—</div>
+          </div>
+        </div>
+
+        <!-- BMIスケール -->
+        <div class="relative mb-2">
+          <div class="flex h-4 rounded-full overflow-hidden">
+            <div class="bg-blue-400 flex-1" title="低体重"></div>
+            <div class="bg-green-400 flex-1" title="普通体重"></div>
+            <div class="bg-yellow-400 flex-1" title="過体重"></div>
+            <div class="bg-orange-400 flex-1" title="肥満1度"></div>
+            <div class="bg-red-500 flex-1" title="肥満2度以上"></div>
+          </div>
+          <div id="bmi-marker" class="absolute top-0 w-1 h-4 bg-gray-800 rounded-full transform -translate-x-1/2" style="left:0%"></div>
+        </div>
+        <div class="flex justify-between text-xs text-gray-400 px-1">
+          <span>16</span><span>18.5</span><span>25</span><span>30</span><span>35+</span>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl text-sm" id="bmi-advice"></div>
+      </div>
+
+      <!-- BMI分類表 -->
+      <div class="mt-5 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-100">
+            <tr><th class="px-3 py-2 text-left">分類</th><th class="px-3 py-2">BMI範囲</th><th class="px-3 py-2">健康リスク</th></tr>
+          </thead>
+          <tbody>
+            <tr class="border-t"><td class="px-3 py-2 text-blue-700">低体重（痩せ）</td><td class="px-3 py-2 text-center">&lt; 18.5</td><td class="px-3 py-2 text-center text-blue-600">中程度</td></tr>
+            <tr class="border-t bg-green-50"><td class="px-3 py-2 text-green-700 font-bold">普通体重</td><td class="px-3 py-2 text-center">18.5〜24.9</td><td class="px-3 py-2 text-center text-green-600">低い</td></tr>
+            <tr class="border-t"><td class="px-3 py-2 text-yellow-700">過体重</td><td class="px-3 py-2 text-center">25.0〜29.9</td><td class="px-3 py-2 text-center text-yellow-600">やや高い</td></tr>
+            <tr class="border-t"><td class="px-3 py-2 text-orange-700">肥満1度</td><td class="px-3 py-2 text-center">30.0〜34.9</td><td class="px-3 py-2 text-center text-orange-600">高い</td></tr>
+            <tr class="border-t"><td class="px-3 py-2 text-red-700">肥満2度以上</td><td class="px-3 py-2 text-center">≥ 35.0</td><td class="px-3 py-2 text-center text-red-600">非常に高い</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- トレーニング目標セレクター -->
+  <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-red-700 text-white px-5 py-3">
+      <h2 class="text-lg font-bold">🏋️ トレーニング目標別ガイド</h2>
+    </div>
+    <div class="p-5">
+      <p class="text-sm text-gray-600 mb-4">目標を選択してください：</p>
+
+      <div class="grid grid-cols-3 gap-3 mb-6" role="radiogroup" aria-label="トレーニング目標">
+        <button onclick="selectGoal('strength')" id="btn-strength" class="goal-card border-2 border-gray-200 rounded-xl p-3 text-center hover:border-red-400 transition" aria-pressed="false">
+          <div class="text-2xl mb-1">🔴</div>
+          <div class="font-bold text-sm">筋力向上</div>
+          <div class="text-xs text-gray-500">Strength</div>
+        </button>
+        <button onclick="selectGoal('hypertrophy')" id="btn-hypertrophy" class="goal-card border-2 border-gray-200 rounded-xl p-3 text-center hover:border-blue-400 transition" aria-pressed="false">
+          <div class="text-2xl mb-1">🔵</div>
+          <div class="font-bold text-sm">筋肥大</div>
+          <div class="text-xs text-gray-500">Hypertrophy</div>
+        </button>
+        <button onclick="selectGoal('endurance')" id="btn-endurance" class="goal-card border-2 border-gray-200 rounded-xl p-3 text-center hover:border-green-400 transition" aria-pressed="false">
+          <div class="text-2xl mb-1">🟢</div>
+          <div class="font-bold text-sm">筋持久力</div>
+          <div class="text-xs text-gray-500">Endurance</div>
+        </button>
+      </div>
+
+      <div id="goal-detail" class="hidden"></div>
+
+      <!-- 比較表 -->
+      <div class="mt-5">
+        <h3 class="font-bold text-gray-700 mb-3">📋 目標別パラメータ比較</h3>
+        <div class="overflow-x-auto rounded-xl border border-gray-200">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">パラメータ</th>
+                <th class="px-3 py-2 text-center text-red-700">筋力向上</th>
+                <th class="px-3 py-2 text-center text-blue-700">筋肥大</th>
+                <th class="px-3 py-2 text-center text-green-700">筋持久力</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-t"><td class="px-3 py-2 font-medium">レップ数</td><td class="px-3 py-2 text-center">1〜5回</td><td class="px-3 py-2 text-center">6〜12回</td><td class="px-3 py-2 text-center">15回以上</td></tr>
+              <tr class="border-t bg-gray-50"><td class="px-3 py-2 font-medium">1RM %</td><td class="px-3 py-2 text-center">85〜100%</td><td class="px-3 py-2 text-center">67〜85%</td><td class="px-3 py-2 text-center">&lt;67%</td></tr>
+              <tr class="border-t"><td class="px-3 py-2 font-medium">セット数</td><td class="px-3 py-2 text-center">3〜5セット</td><td class="px-3 py-2 text-center">3〜4セット</td><td class="px-3 py-2 text-center">2〜3セット</td></tr>
+              <tr class="border-t bg-gray-50"><td class="px-3 py-2 font-medium">インターバル</td><td class="px-3 py-2 text-center">3〜5分</td><td class="px-3 py-2 text-center">60〜90秒</td><td class="px-3 py-2 text-center">30〜60秒</td></tr>
+              <tr class="border-t"><td class="px-3 py-2 font-medium">週頻度</td><td class="px-3 py-2 text-center">2〜3日</td><td class="px-3 py-2 text-center">3〜4日</td><td class="px-3 py-2 text-center">4〜5日</td></tr>
+              <tr class="border-t bg-gray-50"><td class="px-3 py-2 font-medium">テンポ</td><td class="px-3 py-2 text-center">速め</td><td class="px-3 py-2 text-center">コントロール</td><td class="px-3 py-2 text-center">やや速め</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const goals = {
+  strength: {
+    name: '筋力向上（Strength）',
+    color: 'red',
+    emoji: '🔴',
+    reps: '1〜5回',
+    rm: '85〜100%',
+    sets: '3〜5セット',
+    rest: '3〜5分（神経系の完全回復が必要）',
+    freq: '週2〜3回（同部位）',
+    principle: '神経系の適応と筋繊維の動員率向上が主目的。最大重量に近い負荷でトレーニングする。',
+    tips: ['フォームの完成度を最優先', 'スポッターを活用する', '各レップで最大限の力を発揮', 'プログレッシブオーバーロードを継続'],
+    barWidths: [95, 50, 70],
+  },
+  hypertrophy: {
+    name: '筋肥大（Hypertrophy）',
+    color: 'blue',
+    emoji: '🔵',
+    reps: '6〜12回',
+    rm: '67〜85%',
+    sets: '3〜4セット',
+    rest: '60〜90秒（代謝ストレス最大化）',
+    freq: '週3〜4回（分割法）',
+    principle: '筋繊維への機械的張力・代謝ストレス・筋損傷の3要素を最大化。筋タンパク質合成を促進する。',
+    tips: ['収縮・伸展時のコントロールを意識', '最後の1〜2レップが追い込みどころ', 'プロテイン摂取タイミングを最適化', '十分な睡眠で成長ホルモンを分泌'],
+    barWidths: [67, 85, 55],
+  },
+  endurance: {
+    name: '筋持久力（Endurance）',
+    color: 'green',
+    emoji: '🟢',
+    reps: '15回以上（20〜30回も可）',
+    rm: '67%未満',
+    sets: '2〜3セット',
+    rest: '30〜60秒（短め・心拍数を維持）',
+    freq: '週4〜5回',
+    principle: '筋の有酸素性エネルギー供給能力と毛細血管密度を向上。遅筋繊維（タイプI）の強化。',
+    tips: ['サーキットトレーニングと組み合わせ効果的', '呼吸法を意識しながら実施', '心拍数120〜150bpmを維持', 'スポーツのパフォーマンス向上にも有効'],
+    barWidths: [40, 30, 90],
+  },
+};
+
+function calcBMI() {
+  const h = parseFloat(document.getElementById('height').value);
+  const w = parseFloat(document.getElementById('weight').value);
+  if (!h || !w || h < 100 || w < 20) { document.getElementById('bmi-result').classList.add('hidden'); return; }
+  const bmi = w / ((h/100) ** 2);
+  const bmiVal = Math.round(bmi * 10) / 10;
+  document.getElementById('bmi-value').textContent = bmiVal;
+  document.getElementById('bmi-result').classList.remove('hidden');
+
+  let cat, range, advice, color, markerPct;
+  if (bmi < 18.5) {
+    cat = '低体重（痩せ）'; range = 'BMI < 18.5'; color = 'text-blue-700';
+    advice = '体重を増やすことを優先しましょう。筋トレと合わせてカロリー摂取量を増やし、筋肉量を増やすことをお勧めします。';
+    markerPct = Math.max(2, (bmi - 14) / (18.5 - 14) * 20);
+  } else if (bmi < 25) {
+    cat = '普通体重'; range = '18.5 ≤ BMI < 25'; color = 'text-green-700';
+    advice = '理想的な体重範囲です！筋肥大（Hypertrophy）トレーニングで体組成改善を目指しましょう。';
+    markerPct = 20 + (bmi - 18.5) / (25 - 18.5) * 20;
+  } else if (bmi < 30) {
+    cat = '過体重'; range = '25 ≤ BMI < 30'; color = 'text-yellow-700';
+    advice = '有酸素運動と組み合わせた筋持久力トレーニングで体脂肪を減らしながら筋肉を維持しましょう。';
+    markerPct = 40 + (bmi - 25) / (30 - 25) * 20;
+  } else if (bmi < 35) {
+    cat = '肥満1度'; range = '30 ≤ BMI < 35'; color = 'text-orange-700';
+    advice = '医師に相談の上、有酸素運動メインで取り組みましょう。低負荷高レップの筋持久力トレーニングが適切です。';
+    markerPct = 60 + (bmi - 30) / (35 - 30) * 20;
+  } else {
+    cat = '肥満2度以上'; range = 'BMI ≥ 35'; color = 'text-red-700';
+    advice = '医師の指導のもとで運動を開始してください。まずはウォーキングなど低強度の運動から始めましょう。';
+    markerPct = Math.min(98, 80 + (bmi - 35) / 10 * 20);
+  }
+
+  document.getElementById('bmi-category').className = `text-xl font-bold ${color}`;
+  document.getElementById('bmi-category').textContent = cat;
+  document.getElementById('bmi-range').textContent = range;
+  document.getElementById('bmi-marker').style.left = markerPct + '%';
+  const adviceEl = document.getElementById('bmi-advice');
+  adviceEl.className = `mt-4 p-3 rounded-xl text-sm ${color.replace('text-','bg-').replace('700','50')} ${color}`;
+  adviceEl.textContent = '💡 ' + advice;
+}
+
+function selectGoal(goalKey) {
+  const g = goals[goalKey];
+  ['strength','hypertrophy','endurance'].forEach(k => {
+    const btn = document.getElementById(`btn-${k}`);
+    btn.classList.remove('border-red-500','border-blue-500','border-green-500');
+    btn.setAttribute('aria-pressed','false');
+  });
+  const colors = {strength:'border-red-500',hypertrophy:'border-blue-500',endurance:'border-green-500'};
+  document.getElementById(`btn-${goalKey}`).classList.add(colors[goalKey]);
+  document.getElementById(`btn-${goalKey}`).setAttribute('aria-pressed','true');
+
+  const colorMap = {red:{bg:'bg-red-50',text:'text-red-700',badge:'bg-red-100 text-red-800'}, blue:{bg:'bg-blue-50',text:'text-blue-700',badge:'bg-blue-100 text-blue-800'}, green:{bg:'bg-green-50',text:'text-green-700',badge:'bg-green-100 text-green-800'}};
+  const c = colorMap[g.color];
+
+  const detail = document.getElementById('goal-detail');
+  detail.classList.remove('hidden');
+  detail.innerHTML = `
+    <div class="${c.bg} rounded-xl p-4 border border-${g.color}-200">
+      <h3 class="font-bold ${c.text} text-lg mb-1">${g.emoji} ${g.name}</h3>
+      <p class="text-sm text-gray-600 mb-4">${g.principle}</p>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+          <div class="text-xs text-gray-500">推奨レップ数</div>
+          <div class="font-bold ${c.text} text-xl">${g.reps}</div>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+          <div class="text-xs text-gray-500">1RM %</div>
+          <div class="font-bold ${c.text} text-xl">${g.rm}</div>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+          <div class="text-xs text-gray-500">セット数</div>
+          <div class="font-bold ${c.text} text-xl">${g.sets}</div>
+        </div>
+        <div class="bg-white rounded-lg p-3 shadow-sm">
+          <div class="text-xs text-gray-500">週頻度</div>
+          <div class="font-bold ${c.text} text-xl">${g.freq}</div>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg p-3 shadow-sm mb-3">
+        <div class="text-xs text-gray-500 mb-1">インターバル（セット間休憩）</div>
+        <div class="font-bold ${c.text}">${g.rest}</div>
+      </div>
+      <div class="bg-white rounded-lg p-3 shadow-sm">
+        <div class="text-xs text-gray-500 mb-2">実践のポイント</div>
+        <ul class="space-y-1">
+          ${g.tips.map(t => `<li class="text-sm text-gray-700 flex gap-2"><span class="${c.text}">•</span>${t}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
